@@ -1,6 +1,7 @@
 class MockBackend:
     """Test double: writes markers, NOT playable video."""
-    model = 'mock'
+
+    model = "mock"
     file = None
 
     def open(self, config):
@@ -8,8 +9,8 @@ class MockBackend:
         self.file = None
 
     def start(self, path):
-        self.file = path.open('xb')
-        self.file.write(b'MOCK VIDEO - NOT MP4')
+        self.file = path.open("xb")
+        self.file.write(b"MOCK VIDEO - NOT MP4")
 
     def split(self, path):
         self.stop()
@@ -25,4 +26,5 @@ class MockBackend:
 
     def preview(self):
         from PIL import Image
-        return Image.new('RGB', (320, 240), 'gray')
+
+        return Image.new("RGB", (320, 240), "gray")

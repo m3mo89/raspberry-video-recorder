@@ -2,29 +2,39 @@ class PiCameraBackend:
     def __init__(self):
         self.camera = None
         self.active = False
-        self.model = 'unknown'
+        self.model = "unknown"
 
     @staticmethod
     def cameras():
         from picamera2 import Picamera2
+
         return Picamera2.global_camera_info()
 
     def open(self, config):
         from picamera2 import Picamera2
         from picamera2.encoders import H264Encoder
         from picamera2.outputs import PyavOutput, SplittableOutput
+
         self.camera = Picamera2(config.camera)
-        self.model = self.camera.camera_properties.get('Model', 'unknown')
-        if not any(m['fps'] >= config.fps and m['size'][0] >= config.size[0]
-                   and m['size'][1] >= config.size[1] for m in self.camera.sensor_modes):
-            raise ValueError('Requested sensor resolution/FPS not supported; lower settings')
-        options = {'main': {'size': config.size, 'format': 'YUV420'},
-                   'controls': {'FrameRate': float(config.fps)}, 'buffer_count': 6}
+        self.model = self.camera.camera_properties.get("Model", "unknown")
+        if not any(
+            m["fps"] >= config.fps
+            and m["size"][0] >= config.size[0]
+            and m["size"][1] >= config.size[1]
+            for m in self.camera.sensor_modes
+        ):
+            raise ValueError("Requested sensor resolution/FPS not supported; lower settings")
+        options = {
+            "main": {"size": config.size, "format": "YUV420"},
+            "controls": {"FrameRate": float(config.fps)},
+            "buffer_count": 6,
+        }
         if config.preview:
-            options['lores'] = {'size': (320, 240), 'format': 'YUV420'}
+            options["lores"] = {"size": (320, 240), "format": "YUV420"}
         self.camera.configure(self.camera.create_video_configuration(**options))
-        self.encoder = H264Encoder(bitrate=config.bitrate, repeat=True, iperiod=config.fps,
-                                   framerate=config.fps)
+        self.encoder = H264Encoder(
+            bitrate=config.bitrate, repeat=True, iperiod=config.fps, framerate=config.fps
+        )
         self.output_type = PyavOutput
         self.split_type = SplittableOutput
         self.preview_enabled = config.preview
@@ -54,5 +64,6 @@ class PiCameraBackend:
         if not self.preview_enabled:
             return None
         from PIL import Image
-        array = self.camera.capture_array('lores')
-        return Image.fromarray(array[:240, :320]).convert('RGB')
+
+        array = self.camera.capture_array("lores")
+        return Image.fromarray(array[:240, :320]).convert("RGB")

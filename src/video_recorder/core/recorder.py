@@ -28,11 +28,11 @@ class Recorder:
         self.run_id = str(uuid4())
 
     def emit(self, **data):
-        self.notify({'state': self.state.value, 'count': self.count, **data})
+        self.notify({"state": self.state.value, "count": self.count, **data})
 
     def transition(self, state):
         if state not in TRANSITIONS[self.state]:
-            raise RuntimeError(f'Invalid transition {self.state} -> {state}')
+            raise RuntimeError(f"Invalid transition {self.state} -> {state}")
         self.state = state
         self.emit()
 
@@ -42,17 +42,32 @@ class Recorder:
     def finish(self, path, wall, start, end, status, index, end_wall):
         c = self.config
         self.count += 1
-        write_json(path.with_suffix('.json'), {
-            'recording_id': str(uuid4()), 'session_id': c.session, 'run_id': self.run_id,
-            'started_at': wall.isoformat(), 'ended_at': end_wall.isoformat(),
-            'timezone': str(wall.tzinfo), 'requested_duration_s': c.duration,
-            'actual_duration_s': end - start, 'duration_basis': 'monotonic wall elapsed',
-            'camera_model': self.backend.model, 'resolution': c.resolution,
-            'configured_fps': c.fps, 'effective_fps': None, 'dropped_frames': None,
-            'bitrate_bps': c.bitrate, 'size_bytes': path.stat().st_size,
-            'segment': index, 'status': status, 'notes': c.notes,
-            'device_id': socket.gethostname(), 'simulated': self.backend.model == 'mock',
-        })
+        write_json(
+            path.with_suffix(".json"),
+            {
+                "recording_id": str(uuid4()),
+                "session_id": c.session,
+                "run_id": self.run_id,
+                "started_at": wall.isoformat(),
+                "ended_at": end_wall.isoformat(),
+                "timezone": str(wall.tzinfo),
+                "requested_duration_s": c.duration,
+                "actual_duration_s": end - start,
+                "duration_basis": "monotonic wall elapsed",
+                "camera_model": self.backend.model,
+                "resolution": c.resolution,
+                "configured_fps": c.fps,
+                "effective_fps": None,
+                "dropped_frames": None,
+                "bitrate_bps": c.bitrate,
+                "size_bytes": path.stat().st_size,
+                "segment": index,
+                "status": status,
+                "notes": c.notes,
+                "device_id": socket.gethostname(),
+                "simulated": self.backend.model == "mock",
+            },
+        )
         self.emit(file=str(path))
 
     def run(self):
@@ -64,8 +79,14 @@ class Recorder:
             with camera_lock(c.camera):
                 try:
                     check_space(folder, c, True)
-                    write_json(folder / f'session_{self.run_id}.json', {'run_id': self.run_id,
-                               'config': asdict(c), 'started_at': datetime.now().astimezone().isoformat()})
+                    write_json(
+                        folder / f"session_{self.run_id}.json",
+                        {
+                            "run_id": self.run_id,
+                            "config": asdict(c),
+                            "started_at": datetime.now().astimezone().isoformat(),
+                        },
+                    )
                     if self.stop_event.is_set():
                         self.transition(State.STOPPING)
                     else:
@@ -76,8 +97,8 @@ class Recorder:
                         path = candidate
                         start, wall = self.clock(), datetime.now().astimezone()
                         self.transition(State.RECORDING)
-                        last_monitor = -float('inf')
-                        last_preview = -float('inf')
+                        last_monitor = -float("inf")
+                        last_preview = -float("inf")
                         while True:
                             now = self.clock()
                             if now - last_monitor >= 1:
@@ -95,9 +116,15 @@ class Recorder:
                                 if final:
                                     self.transition(State.STOPPING)
                                     self.backend.stop()
-                                    self.finish(path, wall, start, self.clock(),
-                                                'stopped' if stopped else 'completed', index,
-                                                datetime.now().astimezone())
+                                    self.finish(
+                                        path,
+                                        wall,
+                                        start,
+                                        self.clock(),
+                                        "stopped" if stopped else "completed",
+                                        index,
+                                        datetime.now().astimezone(),
+                                    )
                                     path = None
                                     break
                                 check_space(folder, c, True)
@@ -107,24 +134,38 @@ class Recorder:
                                 old_path, old_wall, old_start = path, wall, start
                                 path, start, wall = candidate, boundary, boundary_wall
                                 index += 1
-                                self.finish(old_path, old_wall, old_start, boundary,
-                                            'completed', index - 1, boundary_wall)
+                                self.finish(
+                                    old_path,
+                                    old_wall,
+                                    old_start,
+                                    boundary,
+                                    "completed",
+                                    index - 1,
+                                    boundary_wall,
+                                )
                             self.stop_event.wait(0.05)
                 except Exception:
                     if path is not None:
                         try:
                             self.backend.stop()
-                            self.finish(path, wall, start, self.clock(), 'error', index,
-                                        datetime.now().astimezone())
+                            self.finish(
+                                path,
+                                wall,
+                                start,
+                                self.clock(),
+                                "error",
+                                index,
+                                datetime.now().astimezone(),
+                            )
                         except Exception:
-                            logger.exception('Could not finalize failed segment')
+                            logger.exception("Could not finalize failed segment")
                     raise
                 finally:
                     self.backend.close()
             self.transition(State.COMPLETED)
         except Exception as exc:
             self.error = str(exc)
-            logger.exception('Recording failed')
+            logger.exception("Recording failed")
             self.transition(State.ERROR)
             self.emit(error=self.error)
         return self.state
