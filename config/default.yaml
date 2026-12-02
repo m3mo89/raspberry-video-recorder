@@ -1,0 +1,11 @@
+duration: 300
+resolution: 1920x1080
+fps: 30
+bitrate: 8000000
+output: recordings
+session: default
+notes: ''
+camera: 0
+segments: 1
+reserve_mb: 256
+preview: false

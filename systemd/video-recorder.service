@@ -1,0 +1,13 @@
+[Unit]
+Description=Raspberry CSI video recorder
+After=local-fs.target
+[Service]
+Type=simple
+# User service: install under ~/.config/systemd/user/ and edit paths
+WorkingDirectory=%h/raspberry-video-recorder
+ExecStart=%h/raspberry-video-recorder/.venv/bin/python -m video_recorder record --continuous --minutes 5 --session unattended
+KillSignal=SIGTERM
+TimeoutStopSec=60
+Restart=no
+[Install]
+WantedBy=default.target
