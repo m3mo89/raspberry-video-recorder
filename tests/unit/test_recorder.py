@@ -1,5 +1,4 @@
 import json
-import threading
 
 import pytest
 
@@ -54,14 +53,17 @@ def test_segments(tmp_path):
 
 
 def test_stop(tmp_path):
-    r = Recorder(config(tmp_path, segments=0), MockBackend())
-    timer = threading.Timer(0.08, r.request_stop)
-    timer.start()
-    try:
-        assert r.run() == State.COMPLETED
-    finally:
-        timer.cancel()
-    assert r.count <= 1
+    recorder = None
+
+    def stop_when_recording(event):
+        if event["state"] == State.RECORDING.value:
+            recorder.request_stop()
+
+    recorder = Recorder(config(tmp_path, segments=0), MockBackend(), stop_when_recording)
+    assert recorder.run() == State.COMPLETED
+    assert recorder.count == 1
+    metadata = json.loads(next(tmp_path.rglob("video*.json")).read_text())
+    assert metadata["status"] == "stopped"
 
 
 def test_state(tmp_path):
