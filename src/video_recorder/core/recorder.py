@@ -1,15 +1,18 @@
-from dataclasses import asdict
-from datetime import datetime
 import logging
 import socket
 import threading
 import time
+from dataclasses import asdict
+from datetime import datetime
 from uuid import uuid4
-from .recording_state import State, TRANSITIONS
+
 from ..services.camera_lock import camera_lock
-from ..services.storage_service import check_space, session_folder, video_path
 from ..services.metadata_service import write_json
 from ..services.monitoring_service import resources
+from ..services.storage_service import check_space, session_folder, video_path
+from .recording_state import TRANSITIONS, State
+
+logger = logging.getLogger(__name__)
 
 
 class Recorder:
@@ -114,14 +117,14 @@ class Recorder:
                             self.finish(path, wall, start, self.clock(), 'error', index,
                                         datetime.now().astimezone())
                         except Exception:
-                            logging.exception('Could not finalize failed segment')
+                            logger.exception('Could not finalize failed segment')
                     raise
                 finally:
                     self.backend.close()
             self.transition(State.COMPLETED)
         except Exception as exc:
             self.error = str(exc)
-            logging.exception('Recording failed')
+            logger.exception('Recording failed')
             self.transition(State.ERROR)
             self.emit(error=self.error)
         return self.state

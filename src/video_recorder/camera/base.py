@@ -1,5 +1,6 @@
-from typing import Protocol
 from pathlib import Path
+from typing import Protocol
+
 from ..models.config import Config
 
 

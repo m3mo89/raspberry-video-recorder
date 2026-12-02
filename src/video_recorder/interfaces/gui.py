@@ -3,10 +3,12 @@ import queue
 import subprocess
 import threading
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
-from pathlib import Path
 from dataclasses import replace
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
 from PIL import ImageTk
+
 from ..core.recorder import Recorder
 
 
@@ -26,7 +28,8 @@ def launch(config, backend_factory):
         camera_status = ', '.join(str(c.get('Model', 'unknown')) for c in cameras) or 'No camera'
     except AttributeError:
         choices, camera_status = ['0'], 'Mock camera'
-    except Exception as exc:
+    # Camera libraries can raise backend-specific exceptions during discovery.
+    except Exception as exc:  # noqa: BLE001
         choices, camera_status = [], str(exc)
     specs = [('camera', config.camera, choices), ('minutes', int(config.duration // 60), None),
              ('seconds', config.duration % 60, None), ('resolution', config.resolution, ['640x480', '1280x720', '1920x1080']),
@@ -86,7 +89,8 @@ def launch(config, backend_factory):
             worker = threading.Thread(target=recorder.run)
             worker.start()
             start_button.configure(state='disabled')
-        except Exception as exc:
+        # Keep configuration and backend setup failures inside the GUI event loop.
+        except Exception as exc:  # noqa: BLE001
             messagebox.showerror('Configuration', str(exc))
 
     def stop():

@@ -3,10 +3,11 @@ import json
 import logging
 import signal
 import sys
-from ..models.config import load_config
-from ..camera.picamera_backend import PiCameraBackend
+
 from ..camera.mock_backend import MockBackend
+from ..camera.picamera_backend import PiCameraBackend
 from ..core.recorder import Recorder, State
+from ..models.config import load_config
 
 
 def parser():
@@ -40,6 +41,7 @@ def main(argv=None):
             print(json.dumps(cameras, indent=2, default=str))
             if args.command == 'doctor':
                 from picamera2.outputs import PyavOutput, SplittableOutput  # noqa: F401
+
                 from ..services.monitoring_service import resources
                 print(json.dumps(resources('.'), indent=2))
                 return 0 if cameras else 1
@@ -74,6 +76,7 @@ def main(argv=None):
         finally:
             for s, handler in previous.items():
                 signal.signal(s, handler)
-    except Exception as exc:
+    # This is the command-line boundary: present backend and runtime failures cleanly.
+    except Exception as exc:  # noqa: BLE001
         print(f'Error: {exc}', file=sys.stderr)
         return 1

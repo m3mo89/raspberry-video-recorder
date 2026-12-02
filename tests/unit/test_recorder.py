@@ -1,12 +1,14 @@
 import json
 import threading
+
 import pytest
-from video_recorder.models.config import Config, load_config
+
 from video_recorder.camera.mock_backend import MockBackend
 from video_recorder.core.recorder import Recorder, State
-from video_recorder.services.storage_service import video_path, check_space
-from video_recorder.services.camera_lock import camera_lock
 from video_recorder.interfaces.cli import main
+from video_recorder.models.config import Config, load_config
+from video_recorder.services.camera_lock import camera_lock
+from video_recorder.services.storage_service import check_space, video_path
 
 
 def config(tmp_path, **kw):
@@ -66,9 +68,8 @@ def test_disk(tmp_path, monkeypatch):
 
 
 def test_lock(tmp_path):
-    with camera_lock(99, tmp_path):
-        with pytest.raises(RuntimeError), camera_lock(99, tmp_path):
-            pass
+    with camera_lock(99, tmp_path), pytest.raises(RuntimeError), camera_lock(99, tmp_path):
+        pass
     with camera_lock(99, tmp_path):
         pass
 

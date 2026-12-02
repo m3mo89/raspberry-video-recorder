@@ -1,10 +1,12 @@
+import json
 import os
 import subprocess
-import json
+
 import pytest
+
 from video_recorder.camera.picamera_backend import PiCameraBackend
-from video_recorder.models.config import Config
 from video_recorder.core.recorder import Recorder, State
+from video_recorder.models.config import Config
 
 
 @pytest.mark.hardware

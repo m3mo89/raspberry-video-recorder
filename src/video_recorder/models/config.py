@@ -1,6 +1,7 @@
+import re
 from dataclasses import dataclass, replace
 from pathlib import Path
-import re
+
 import yaml
 
 
