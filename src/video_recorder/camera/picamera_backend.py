@@ -30,7 +30,9 @@ class PiCameraBackend:
             "buffer_count": 6,
         }
         if config.preview:
-            options["lores"] = {"size": (320, 240), "format": "YUV420"}
+            # The GUI consumes a PIL image, so let the ISP produce an RGB preview
+            # instead of exposing the planar YUV420 buffer to the UI layer.
+            options["lores"] = {"size": (320, 240), "format": "RGB888"}
         self.camera.configure(self.camera.create_video_configuration(**options))
         self.encoder = H264Encoder(
             bitrate=config.bitrate, repeat=True, iperiod=config.fps, framerate=config.fps
@@ -63,7 +65,6 @@ class PiCameraBackend:
     def preview(self):
         if not self.preview_enabled:
             return None
-        from PIL import Image
-
-        array = self.camera.capture_array("lores")
-        return Image.fromarray(array[:240, :320]).convert("RGB")
+        # Picamera2 handles the configured pixel format and returns a PIL image.
+        # Slicing a YUV420 array here would retain only its luminance plane.
+        return self.camera.capture_image("lores")

@@ -3,6 +3,7 @@ import json
 import pytest
 
 from video_recorder.camera.mock_backend import MockBackend
+from video_recorder.camera.picamera_backend import PiCameraBackend
 from video_recorder.core.recorder import Recorder, State
 from video_recorder.interfaces.cli import main
 from video_recorder.models.config import Config, load_config
@@ -64,6 +65,21 @@ def test_stop(tmp_path):
     assert recorder.count == 1
     metadata = json.loads(next(tmp_path.rglob("video*.json")).read_text())
     assert metadata["status"] == "stopped"
+
+
+def test_picamera_preview_uses_image_conversion():
+    expected = object()
+
+    class Camera:
+        def capture_image(self, stream):
+            assert stream == "lores"
+            return expected
+
+    backend = PiCameraBackend()
+    backend.camera = Camera()
+    backend.preview_enabled = True
+
+    assert backend.preview() is expected
 
 
 def test_state(tmp_path):
